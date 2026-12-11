@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
+import 'services/collection_service.dart';
 import 'services/localization_service.dart';
 import 'theme/luxury_theme.dart';
 
@@ -28,49 +28,25 @@ class HwtListerApp extends StatefulWidget {
 
 class _HwtListerAppState extends State<HwtListerApp> {
   final AppLocale _appLocale = AppLocale();
-  bool _isDark = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadThemePref();
-  }
-
-  Future<void> _loadThemePref() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedDark = prefs.getBool('is_dark_theme');
-      if (savedDark != null && mounted) {
-        setState(() {
-          _isDark = savedDark;
-        });
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _toggleTheme() async {
-    setState(() {
-      _isDark = !_isDark;
-    });
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('is_dark_theme', _isDark);
-    } catch (_) {}
-  }
+  final ThemeController _themeController = ThemeController();
+  final CollectionService _collectionService = CollectionService();
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _appLocale,
+      animation: Listenable.merge([_appLocale, _themeController]),
       builder: (context, _) {
+        final palette = _themeController.palette;
+        final themeData = _themeController.buildThemeData();
+
         return MaterialApp(
-          title: 'HWT Lister - Haute Horlogerie',
+          title: 'HWT Lister',
           debugShowCheckedModeBanner: false,
-          theme: LuxuryTheme.lightTheme,
-          darkTheme: LuxuryTheme.darkTheme,
-          themeMode: _isDark ? ThemeMode.dark : ThemeMode.light,
+          theme: themeData,
+          darkTheme: themeData,
+          themeMode: palette.isDark ? ThemeMode.dark : ThemeMode.light,
           locale: _appLocale.locale,
-          supportedLocales: AppLanguage.values.map((l) => Locale(l.code)).toList(),
+          supportedLocales: AppLocale.supportedMaterialLocales,
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -78,8 +54,8 @@ class _HwtListerAppState extends State<HwtListerApp> {
           ],
           home: HomeScreen(
             appLocale: _appLocale,
-            onToggleTheme: _toggleTheme,
-            isDark: _isDark,
+            themeController: _themeController,
+            collectionService: _collectionService,
           ),
         );
       },

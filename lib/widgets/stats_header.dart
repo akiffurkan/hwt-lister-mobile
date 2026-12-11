@@ -11,9 +11,8 @@ class StatsHeader extends StatelessWidget {
   final VoidCallback onImport;
   final VoidCallback onPickFolder;
   final VoidCallback onOpenLanguage;
-  final VoidCallback onOpenSettings;
   final AppLocale appLocale;
-  final bool isDark;
+  final AppThemePalette palette;
 
   const StatsHeader({
     super.key,
@@ -24,22 +23,19 @@ class StatsHeader extends StatelessWidget {
     required this.onImport,
     required this.onPickFolder,
     required this.onOpenLanguage,
-    required this.onOpenSettings,
     required this.appLocale,
-    required this.isDark,
+    required this.palette,
   });
 
   @override
   Widget build(BuildContext context) {
+    final p = palette;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: isDark ? LuxuryColors.darkSurface : LuxuryColors.lightSurface,
+        color: p.surface,
         border: Border(
-          bottom: BorderSide(
-            color: isDark ? LuxuryColors.darkBorder : LuxuryColors.lightBorder,
-            width: 1,
-          ),
+          bottom: BorderSide(color: p.border, width: 1),
         ),
       ),
       child: Column(
@@ -48,62 +44,38 @@ class StatsHeader extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Sol: Dil Seçimi ve Ayarlar Butonları
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Belirgin Dil Butonu
-                  InkWell(
-                    onTap: onOpenLanguage,
+              // Sol: Dil Seçimi Butonu
+              InkWell(
+                onTap: onOpenLanguage,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: p.card,
                     borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: isDark ? LuxuryColors.darkCard : LuxuryColors.lightCard,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: LuxuryColors.gold.withValues(alpha: 0.7),
-                          width: 0.9,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(appLocale.current.flag, style: const TextStyle(fontSize: 14)),
-                          const SizedBox(width: 4),
-                          Text(
-                            appLocale.current.code.toUpperCase(),
-                            style: GoogleFonts.montserrat(
-                              color: LuxuryColors.gold,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(width: 1),
-                          const Icon(Icons.arrow_drop_down, color: LuxuryColors.gold, size: 15),
-                        ],
-                      ),
+                    border: Border.all(
+                      color: p.accent.withValues(alpha: 0.7),
+                      width: 0.9,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  // Ayarlar Butonu
-                  InkWell(
-                    onTap: onOpenSettings,
-                    borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: isDark ? LuxuryColors.darkCard : LuxuryColors.lightCard,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isDark ? LuxuryColors.darkBorder : LuxuryColors.lightBorder,
-                          width: 0.8,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(appLocale.current.flag, style: const TextStyle(fontSize: 14)),
+                      const SizedBox(width: 4),
+                      Text(
+                        appLocale.current.code.toUpperCase(),
+                        style: GoogleFonts.montserrat(
+                          color: p.accent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      child: const Icon(Icons.settings_outlined, color: LuxuryColors.gold, size: 17),
-                    ),
+                      const SizedBox(width: 1),
+                      Icon(Icons.arrow_drop_down, color: p.accent, size: 15),
+                    ],
                   ),
-                ],
+                ),
               ),
               // Orta: Lüks Logo & Başlık
               Column(
@@ -111,12 +83,12 @@ class StatsHeader extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.watch_outlined, color: LuxuryColors.gold, size: 20),
+                      Icon(Icons.watch_outlined, color: p.accent, size: 20),
                       const SizedBox(width: 8),
                       Text(
                         appLocale.t('appTitle'),
                         style: GoogleFonts.cinzel(
-                          color: LuxuryColors.goldLight,
+                          color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 19,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 2.5,
@@ -128,7 +100,7 @@ class StatsHeader extends StatelessWidget {
                   Text(
                     appLocale.t('appSubtitle'),
                     style: GoogleFonts.montserrat(
-                      color: LuxuryColors.gold.withValues(alpha: 0.75),
+                      color: p.accent.withValues(alpha: 0.75),
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 2.2,
@@ -141,12 +113,12 @@ class StatsHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.file_upload_outlined, color: LuxuryColors.gold, size: 22),
+                    icon: Icon(Icons.file_upload_outlined, color: p.accent, size: 22),
                     tooltip: appLocale.t('pickAndImport'),
                     onPressed: onImport,
                   ),
                   IconButton(
-                    icon: const Icon(Icons.refresh, color: LuxuryColors.gold, size: 22),
+                    icon: Icon(Icons.refresh, color: p.accent, size: 22),
                     tooltip: appLocale.t('rescan'),
                     onPressed: onRefresh,
                   ),
@@ -190,32 +162,33 @@ class StatsHeader extends StatelessWidget {
     VoidCallback? onTap,
     bool isInteractive = false,
   }) {
+    final p = palette;
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: isDark ? LuxuryColors.darkCard : LuxuryColors.lightCard,
+        color: p.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isInteractive ? LuxuryColors.gold : (isDark ? LuxuryColors.darkBorder : LuxuryColors.lightBorder),
+          color: isInteractive ? p.accent : p.border,
           width: 0.8,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: LuxuryColors.gold, size: 14),
+          Icon(icon, color: p.accent, size: 14),
           const SizedBox(width: 6),
           Text(
             label,
             style: GoogleFonts.montserrat(
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: p.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
           ),
           if (isInteractive) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.arrow_drop_down, color: LuxuryColors.gold, size: 16),
+            Icon(Icons.arrow_drop_down, color: p.accent, size: 16),
           ],
         ],
       ),

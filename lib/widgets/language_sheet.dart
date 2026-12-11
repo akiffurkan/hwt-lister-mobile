@@ -5,25 +5,26 @@ import '../theme/luxury_theme.dart';
 
 class LanguageSheet extends StatelessWidget {
   final AppLocale appLocale;
-  final bool isDark;
+  final AppThemePalette palette;
 
   const LanguageSheet({
     super.key,
     required this.appLocale,
-    required this.isDark,
+    required this.palette,
   });
 
   @override
   Widget build(BuildContext context) {
+    final p = palette;
     return AnimatedBuilder(
       animation: appLocale,
       builder: (context, _) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? LuxuryColors.darkSurface : LuxuryColors.lightSurface,
+            color: p.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: const Border(
-              top: BorderSide(color: LuxuryColors.gold, width: 1.5),
+            border: Border(
+              top: BorderSide(color: p.accent, width: 1.5),
             ),
           ),
           child: SafeArea(
@@ -38,7 +39,7 @@ class LanguageSheet extends StatelessWidget {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white24 : Colors.black12,
+                      color: p.isDark ? Colors.white24 : Colors.black12,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -48,12 +49,12 @@ class LanguageSheet extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.language, color: LuxuryColors.gold, size: 22),
+                      Icon(Icons.language, color: p.accent, size: 22),
                       const SizedBox(width: 8),
                       Text(
                         appLocale.t('language'),
                         style: GoogleFonts.cinzel(
-                          color: isDark ? LuxuryColors.goldLight : LuxuryColors.goldDark,
+                          color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1.5,
@@ -66,11 +67,9 @@ class LanguageSheet extends StatelessWidget {
                   // Dil Seçenekleri Listesi
                   Container(
                     decoration: BoxDecoration(
-                      color: isDark ? LuxuryColors.darkCard : LuxuryColors.lightCard,
+                      color: p.card,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isDark ? LuxuryColors.darkBorder : LuxuryColors.lightBorder,
-                      ),
+                      border: Border.all(color: p.border),
                     ),
                     child: ListView.separated(
                       shrinkWrap: true,
@@ -78,7 +77,7 @@ class LanguageSheet extends StatelessWidget {
                       itemCount: AppLanguage.values.length,
                       separatorBuilder: (_, _) => Divider(
                         height: 1,
-                        color: isDark ? Colors.white10 : Colors.black12,
+                        color: p.isDark ? Colors.white10 : Colors.black12,
                       ),
                       itemBuilder: (context, index) {
                         final lang = AppLanguage.values[index];
@@ -96,19 +95,19 @@ class LanguageSheet extends StatelessWidget {
                             onTap: () async {
                               await appLocale.setLanguage(lang);
                               if (context.mounted) {
-                                await Future.delayed(const Duration(milliseconds: 220));
+                                await Future.delayed(const Duration(milliseconds: 200));
                                 if (context.mounted) {
                                   Navigator.pop(context);
                                 }
                               }
                             },
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                               child: Row(
                                 children: [
                                   Text(
                                     lang.flag,
-                                    style: const TextStyle(fontSize: 26),
+                                    style: const TextStyle(fontSize: 24),
                                   ),
                                   const SizedBox(width: 14),
                                   Expanded(
@@ -118,17 +117,15 @@ class LanguageSheet extends StatelessWidget {
                                         Text(
                                           lang.nativeName,
                                           style: GoogleFonts.montserrat(
-                                            color: isSelected
-                                                ? LuxuryColors.gold
-                                                : (isDark ? Colors.white : Colors.black87),
+                                            color: isSelected ? p.accent : p.textPrimary,
                                             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                            fontSize: 15,
+                                            fontSize: 14,
                                           ),
                                         ),
                                         Text(
                                           lang.englishName,
                                           style: GoogleFonts.montserrat(
-                                            color: isDark ? Colors.white54 : Colors.black45,
+                                            color: p.textSecondary.withValues(alpha: 0.65),
                                             fontSize: 11,
                                           ),
                                         ),
@@ -137,9 +134,7 @@ class LanguageSheet extends StatelessWidget {
                                   ),
                                   Icon(
                                     isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-                                    color: isSelected
-                                        ? LuxuryColors.gold
-                                        : (isDark ? Colors.white24 : Colors.black26),
+                                    color: isSelected ? p.accent : p.textSecondary.withValues(alpha: 0.3),
                                     size: 22,
                                   ),
                                 ],
@@ -157,9 +152,7 @@ class LanguageSheet extends StatelessWidget {
                     width: double.infinity,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: isDark ? LuxuryColors.darkBorder : LuxuryColors.lightBorder,
-                        ),
+                        side: BorderSide(color: p.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -169,7 +162,7 @@ class LanguageSheet extends StatelessWidget {
                       child: Text(
                         appLocale.t('close'),
                         style: GoogleFonts.montserrat(
-                          color: isDark ? Colors.white70 : Colors.black87,
+                          color: p.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
