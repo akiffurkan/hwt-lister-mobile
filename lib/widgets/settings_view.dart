@@ -10,8 +10,10 @@ class SettingsView extends StatelessWidget {
   final ThemeController themeController;
   final String currentPath;
   final ScanMode scanMode;
+  final List<String> customFolders;
   final ValueChanged<ScanMode> onScanModeChanged;
   final VoidCallback onPickFolder;
+  final ValueChanged<String> onRemoveCustomFolder;
   final VoidCallback onCheckUpdates;
 
   const SettingsView({
@@ -20,8 +22,10 @@ class SettingsView extends StatelessWidget {
     required this.themeController,
     required this.currentPath,
     required this.scanMode,
+    required this.customFolders,
     required this.onScanModeChanged,
     required this.onPickFolder,
+    required this.onRemoveCustomFolder,
     required this.onCheckUpdates,
   });
 
@@ -82,7 +86,7 @@ class SettingsView extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   appLocale.t('settings'),
-                  style: GoogleFonts.cinzel(
+                  style: GoogleFonts.outfit(
                     color: p.isDark ? p.accentLight : p.accentDark,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -190,7 +194,7 @@ class SettingsView extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         appLocale.t('customThemeStudio'),
-                        style: GoogleFonts.cinzel(
+                        style: GoogleFonts.outfit(
                           color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -353,11 +357,9 @@ class SettingsView extends StatelessWidget {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  if (mode == ScanMode.customFolder && scanMode == ScanMode.customFolder)
+                                  if (mode == ScanMode.customFolder && customFolders.isNotEmpty)
                                     Text(
-                                      currentPath,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      appLocale.t('selectedFoldersCount', {'count': '${customFolders.length}'}),
                                       style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 10.5),
                                     ),
                                 ],
@@ -374,6 +376,66 @@ class SettingsView extends StatelessWidget {
                     ),
                   );
                 }),
+                if (scanMode == ScanMode.customFolder || customFolders.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  ...customFolders.map((folderPath) {
+                    final folderName = folderPath.split('/').where((s) => s.isNotEmpty).lastOrNull ?? folderPath;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.folder_outlined, color: p.accent, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  folderName,
+                                  style: GoogleFonts.montserrat(color: p.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  folderPath,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.all(4),
+                            icon: const Icon(Icons.close, color: Colors.redAccent, size: 16),
+                            onPressed: () => onRemoveCustomFolder(folderPath),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: p.accent),
+                        foregroundColor: p.accent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      onPressed: onPickFolder,
+                      icon: const Icon(Icons.create_new_folder_outlined, size: 17),
+                      label: Text(
+                        appLocale.t('addFolder'),
+                        style: GoogleFonts.montserrat(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -399,7 +461,7 @@ class SettingsView extends StatelessWidget {
                       style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 12),
                     ),
                     Text(
-                      'v${UpdateService.currentVersion} (Haute Horlogerie)',
+                      'v${UpdateService.currentVersion} "${UpdateService.codename}"',
                       style: GoogleFonts.montserrat(
                         color: p.accent,
                         fontSize: 12,
@@ -513,7 +575,7 @@ class SettingsView extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.cinzel(
+        style: GoogleFonts.outfit(
           color: p.isDark ? p.accentLight : p.accentDark,
           fontSize: 13,
           fontWeight: FontWeight.bold,

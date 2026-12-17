@@ -298,7 +298,7 @@ class LuxuryTheme {
         backgroundColor: p.bg,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.cinzel(
+        titleTextStyle: GoogleFonts.outfit(
           color: isDark ? p.accentLight : p.accentDark,
           fontSize: 20,
           fontWeight: FontWeight.bold,
@@ -306,13 +306,13 @@ class LuxuryTheme {
         ),
       ),
       textTheme: TextTheme(
-        headlineLarge: GoogleFonts.cinzel(
+        headlineLarge: GoogleFonts.outfit(
           color: isDark ? p.accentLight : p.accentDark,
           fontSize: 26,
           fontWeight: FontWeight.bold,
           letterSpacing: 1.5,
         ),
-        headlineMedium: GoogleFonts.cinzel(
+        headlineMedium: GoogleFonts.outfit(
           color: isDark ? p.accentLight : p.accentDark,
           fontSize: 20,
           fontWeight: FontWeight.w600,

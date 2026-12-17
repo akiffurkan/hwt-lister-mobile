@@ -39,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
   String _statusMessage = '';
   ScanMode _scanMode = ScanMode.huaweiFolder;
+  List<String> _customFolders = [];
   String _currentPath = StorageService.androidPrimaryHuaweiPath;
   SortOption _currentSort = SortOption.nameAsc;
   int _totalBytes = 0;
@@ -96,8 +97,10 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                loc.t('changelogTitle', {'version': UpdateService.currentVersion}),
-                style: GoogleFonts.cinzel(
+                loc.t('changelogTitle', {
+                  'version': '${UpdateService.currentVersion} "${UpdateService.codename}"',
+                }),
+                style: GoogleFonts.outfit(
                   color: p.isDark ? p.accentLight : p.accentDark,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -157,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: Text(
                 loc.t('updateAvailableTitle', {'version': release.version}),
-                style: GoogleFonts.cinzel(
+                style: GoogleFonts.outfit(
                   color: p.isDark ? p.accentLight : p.accentDark,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -269,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _initAndLoad({ScanMode? overrideMode, String? customPath}) async {
+  Future<void> _initAndLoad({ScanMode? overrideMode, List<String>? overrideFolders}) async {
     setState(() {
       _isLoading = true;
       _statusMessage = widget.appLocale.t('scanPermissions');
@@ -277,17 +280,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await StorageService.requestPermissions();
 
-    final (savedMode, savedCustomPath) = await StorageService.loadScanPreferences();
+    final (savedMode, savedFolders) = await StorageService.loadScanPreferences();
     final activeMode = overrideMode ?? savedMode;
-    final activeCustomPath = customPath ?? savedCustomPath;
+    final activeFolders = overrideFolders ?? savedFolders;
 
     if (mounted) {
       setState(() {
         _scanMode = activeMode;
+        _customFolders = activeFolders;
         if (activeMode == ScanMode.allDevice) {
           _currentPath = widget.appLocale.t('scanModeAllDevice');
-        } else if (activeMode == ScanMode.customFolder && activeCustomPath != null) {
-          _currentPath = activeCustomPath;
+        } else if (activeMode == ScanMode.customFolder && activeFolders.isNotEmpty) {
+          _currentPath = activeFolders.length == 1
+              ? activeFolders.first
+              : widget.appLocale.t('selectedFoldersCount', {'count': '${activeFolders.length}'});
         } else {
           _currentPath = StorageService.androidPrimaryHuaweiPath;
         }
@@ -297,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final files = await StorageService.scanHwtFiles(
       mode: activeMode,
-      customDirectoryPath: activeCustomPath,
+      customFolders: activeFolders,
     );
 
     final loadedWatches = <WatchFace>[];
@@ -387,8 +393,15 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _handlePickFolder() async {
     final pickedPath = await StorageService.pickCustomDirectory();
     if (pickedPath != null && mounted) {
-      await StorageService.saveScanPreferences(ScanMode.customFolder, customPath: pickedPath);
-      _initAndLoad(overrideMode: ScanMode.customFolder, customPath: pickedPath);
+      final updated = await StorageService.addCustomFolder(pickedPath);
+      _initAndLoad(overrideMode: ScanMode.customFolder, overrideFolders: updated);
+    }
+  }
+
+  Future<void> _handleRemoveCustomFolder(String folderPath) async {
+    final updated = await StorageService.removeCustomFolder(folderPath);
+    if (mounted) {
+      _initAndLoad(overrideMode: _scanMode, overrideFolders: updated);
     }
   }
 
@@ -490,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           title: Text(
             widget.appLocale.t('createGroup'),
-            style: GoogleFonts.cinzel(
+            style: GoogleFonts.outfit(
               color: p.isDark ? p.accentLight : p.accentDark,
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -600,7 +613,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         title: Text(
           widget.appLocale.t('deleteGroup'),
-          style: GoogleFonts.cinzel(
+          style: GoogleFonts.outfit(
             color: p.isDark ? p.accentLight : p.accentDark,
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -653,7 +666,9 @@ class _HomeScreenState extends State<HomeScreen> {
         animation: widget.collectionService,
         builder: (context, _) {
           return Scaffold(
+            extendBody: true,
             body: SafeArea(
+              bottom: false,
               child: Column(
                 children: [
                   if (_currentTabIndex == 0 || _currentTabIndex == 1 || _currentTabIndex == 3)
@@ -703,8 +718,10 @@ class _HomeScreenState extends State<HomeScreen> {
           themeController: widget.themeController,
           currentPath: _currentPath,
           scanMode: _scanMode,
+          customFolders: _customFolders,
           onScanModeChanged: _handleScanModeChanged,
           onPickFolder: _handlePickFolder,
+          onRemoveCustomFolder: _handleRemoveCustomFolder,
           onCheckUpdates: _handleManualUpdateCheck,
         );
     }
@@ -764,7 +781,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 appLocale.t('favoritesEmptyTitle'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.cinzel(
+                style: GoogleFonts.outfit(
                   color: p.isDark ? p.accentLight : p.accentDark,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -828,7 +845,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Expanded(
                   child: Text(
                     group.name,
-                    style: GoogleFonts.cinzel(
+                    style: GoogleFonts.outfit(
                       color: p.isDark ? p.accentLight : p.accentDark,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -876,7 +893,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 appLocale.t('groupsEmptyTitle'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.cinzel(
+                style: GoogleFonts.outfit(
                   color: p.isDark ? p.accentLight : p.accentDark,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -984,32 +1001,90 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildWatchGrid(AppThemePalette p, List<WatchFace> watches) {
+    // Klasör adına göre grupla
+    final grouped = <String, List<WatchFace>>{};
+    for (final w in watches) {
+      grouped.putIfAbsent(w.sourceFolderName, () => []).add(w);
+    }
+    final folderNames = grouped.keys.toList();
+
     return RefreshIndicator(
       color: p.accent,
       backgroundColor: p.surface,
       onRefresh: () => _initAndLoad(),
-      child: GridView.builder(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 84),
-        itemCount: watches.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.78,
-        ),
-        itemBuilder: (context, index) {
-          final watch = watches[index];
-          final isFav = widget.collectionService.isFavorite(watch.filePath);
-          final groupColor = widget.collectionService.getPrimaryGroupColor(watch.filePath);
+      child: CustomScrollView(
+        slivers: [
+          for (final folder in folderNames) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_outlined, color: p.accent, size: 17),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        folder,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(
+                          color: p.isDark ? p.accentLight : p.accentDark,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: p.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: p.accent.withValues(alpha: 0.35)),
+                      ),
+                      child: Text(
+                        '${grouped[folder]!.length}',
+                        style: GoogleFonts.montserrat(
+                          color: p.accent,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              sliver: SliverGrid(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final watch = grouped[folder]![index];
+                    final isFav = widget.collectionService.isFavorite(watch.filePath);
+                    final groupColor = widget.collectionService.getPrimaryGroupColor(watch.filePath);
 
-          return WatchCard(
-            watch: watch,
-            palette: p,
-            isFavorite: isFav,
-            groupColor: groupColor,
-            onTap: () => _openDetails(watch),
-          );
-        },
+                    return WatchCard(
+                      watch: watch,
+                      palette: p,
+                      isFavorite: isFav,
+                      groupColor: groupColor,
+                      onTap: () => _openDetails(watch),
+                    );
+                  },
+                  childCount: grouped[folder]!.length,
+                ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.78,
+                ),
+              ),
+            ),
+          ],
+          const SliverToBoxAdapter(child: SizedBox(height: 104)),
+        ],
       ),
     );
   }
@@ -1053,64 +1128,65 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBottomDock(AppThemePalette p, AppLocale appLocale) {
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(
-          top: BorderSide(color: p.border, width: 1),
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        decoration: BoxDecoration(
+          color: p.surface.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: p.accent.withValues(alpha: 0.38),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.isDark ? 0.55 : 0.14),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.45 : 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildDockItem(
-                index: 0,
-                icon: Icons.watch_outlined,
-                activeIcon: Icons.watch,
-                label: appLocale.t('navWatchFaces'),
-                p: p,
-              ),
-              _buildDockItem(
-                index: 1,
-                icon: Icons.star_outline_rounded,
-                activeIcon: Icons.star_rounded,
-                label: appLocale.t('navFavorites'),
-                p: p,
-              ),
-              _buildDockItem(
-                index: 2,
-                icon: Icons.auto_fix_high_outlined,
-                activeIcon: Icons.auto_fix_high,
-                label: appLocale.t('navCreator'),
-                p: p,
-              ),
-              _buildDockItem(
-                index: 3,
-                icon: Icons.workspaces_outline,
-                activeIcon: Icons.workspaces,
-                label: appLocale.t('navGroups'),
-                p: p,
-              ),
-              _buildDockItem(
-                index: 4,
-                icon: Icons.settings_outlined,
-                activeIcon: Icons.settings,
-                label: appLocale.t('navSettings'),
-                p: p,
-              ),
-            ],
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildDockItem(
+              index: 0,
+              icon: Icons.watch_outlined,
+              activeIcon: Icons.watch,
+              label: appLocale.t('navWatchFaces'),
+              p: p,
+            ),
+            _buildDockItem(
+              index: 1,
+              icon: Icons.star_outline_rounded,
+              activeIcon: Icons.star_rounded,
+              label: appLocale.t('navFavorites'),
+              p: p,
+            ),
+            _buildDockItem(
+              index: 2,
+              icon: Icons.auto_fix_high_outlined,
+              activeIcon: Icons.auto_fix_high,
+              label: appLocale.t('navCreator'),
+              p: p,
+            ),
+            _buildDockItem(
+              index: 3,
+              icon: Icons.workspaces_outline,
+              activeIcon: Icons.workspaces,
+              label: appLocale.t('navGroups'),
+              p: p,
+            ),
+            _buildDockItem(
+              index: 4,
+              icon: Icons.settings_outlined,
+              activeIcon: Icons.settings,
+              label: appLocale.t('navSettings'),
+              p: p,
+            ),
+          ],
         ),
       ),
     );
@@ -1219,7 +1295,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(
               appLocale.t('emptyTitle'),
               textAlign: TextAlign.center,
-              style: GoogleFonts.cinzel(
+              style: GoogleFonts.outfit(
                 color: p.isDark ? p.accentLight : p.accentDark,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,

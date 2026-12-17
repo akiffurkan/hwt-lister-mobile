@@ -87,7 +87,7 @@ class StatsHeader extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         appLocale.t('appTitle'),
-                        style: GoogleFonts.cinzel(
+                        style: GoogleFonts.outfit(
                           color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 19,
                           fontWeight: FontWeight.bold,

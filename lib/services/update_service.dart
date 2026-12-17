@@ -21,7 +21,8 @@ class ReleaseInfo {
 }
 
 class UpdateService {
-  static const String currentVersion = '1.4.0';
+  static const String currentVersion = '1.4.1';
+  static const String codename = 'Rare Swallow';
   static const String _repo = 'akiffurkan/hwt-lister-mobile';
 
   static const String _dismissedVersionKey = 'dismissed_update_version';

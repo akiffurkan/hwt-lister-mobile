@@ -23,7 +23,7 @@ class QuickSetupScreen extends StatefulWidget {
 
 class _QuickSetupScreenState extends State<QuickSetupScreen> {
   ScanMode _selectedScanMode = ScanMode.huaweiFolder;
-  String? _customPath;
+  final List<String> _customFolders = [];
   bool _isFinishing = false;
 
   Future<void> _pickCustomFolder() async {
@@ -31,7 +31,9 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
     final picked = await StorageService.pickCustomDirectory();
     if (picked != null && mounted) {
       setState(() {
-        _customPath = picked;
+        if (!_customFolders.contains(picked)) {
+          _customFolders.add(picked);
+        }
         _selectedScanMode = ScanMode.customFolder;
       });
     }
@@ -42,7 +44,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
     await StorageService.requestPermissions();
     await StorageService.saveScanPreferences(
       _selectedScanMode,
-      customPath: _customPath,
+      customFolders: _customFolders,
     );
     await UpdateService.markQuickSetupCompleted();
     await UpdateService.markChangelogSeen();
@@ -92,7 +94,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                             Text(
                               loc.t('quickSetupTitle'),
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.cinzel(
+                              style: GoogleFonts.outfit(
                                 color: p.isDark ? p.accentLight : p.accentDark,
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
@@ -224,10 +226,29 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
                         mode: ScanMode.customFolder,
                         icon: Icons.drive_folder_upload_outlined,
                         title: loc.t('scanModeCustom'),
-                        subtitle: _customPath ?? loc.t('scanModeCustomDesc'),
+                        subtitle: _customFolders.isEmpty
+                            ? loc.t('scanModeCustomDesc')
+                            : loc.t('selectedFoldersCount', {'count': '${_customFolders.length}'}),
                         p: p,
                         onTapOverride: _pickCustomFolder,
                       ),
+                      if (_customFolders.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _customFolders.map((folder) {
+                            final name = folder.split('/').where((s) => s.isNotEmpty).lastOrNull ?? folder;
+                            return Chip(
+                              backgroundColor: p.card,
+                              side: BorderSide(color: p.accent.withValues(alpha: 0.6)),
+                              label: Text(name, style: GoogleFonts.montserrat(color: p.textPrimary, fontSize: 11)),
+                              deleteIcon: Icon(Icons.close, size: 14, color: p.accent),
+                              onDeleted: () => setState(() => _customFolders.remove(folder)),
+                            );
+                          }).toList(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -278,7 +299,7 @@ class _QuickSetupScreenState extends State<QuickSetupScreen> {
   Widget _sectionTitle(String text, AppThemePalette p) {
     return Text(
       text.toUpperCase(),
-      style: GoogleFonts.cinzel(
+      style: GoogleFonts.outfit(
         color: p.isDark ? p.accentLight : p.accentDark,
         fontSize: 13,
         fontWeight: FontWeight.bold,

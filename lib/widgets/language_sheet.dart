@@ -53,7 +53,7 @@ class LanguageSheet extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         appLocale.t('language'),
-                        style: GoogleFonts.cinzel(
+                        style: GoogleFonts.outfit(
                           color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

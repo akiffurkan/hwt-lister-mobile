@@ -114,7 +114,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                   ),
                   child: Text(
                     widget.watch.displayName,
-                    style: GoogleFonts.cinzel(
+                    style: GoogleFonts.outfit(
                       color: p.accentLight,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -145,7 +145,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
           ),
           title: Text(
             widget.appLocale.t('createGroup'),
-            style: GoogleFonts.cinzel(
+            style: GoogleFonts.outfit(
               color: p.isDark ? p.accentLight : p.accentDark,
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -264,7 +264,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
             Expanded(
               child: Text(
                 widget.appLocale.t('deleteDialogTitle'),
-                style: GoogleFonts.cinzel(
+                style: GoogleFonts.outfit(
                   color: p.isDark ? p.accentLight : p.accentDark,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -459,7 +459,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                   Text(
                     watch.displayName,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.cinzel(
+                    style: GoogleFonts.outfit(
                       color: p.isDark ? p.accentLight : p.accentDark,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -540,7 +540,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                     children: [
                       Text(
                         appLocale.t('manageGroups').toUpperCase(),
-                        style: GoogleFonts.cinzel(
+                        style: GoogleFonts.outfit(
                           color: p.isDark ? p.accentLight : p.accentDark,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
@@ -770,7 +770,7 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
       alignment: Alignment.centerLeft,
       child: Text(
         title.toUpperCase(),
-        style: GoogleFonts.cinzel(
+        style: GoogleFonts.outfit(
           color: p.isDark ? p.accentLight : p.accentDark,
           fontSize: 13,
           fontWeight: FontWeight.bold,

@@ -19,6 +19,8 @@ class WatchFace {
   final Map<String, String> xmlMetadata;
   final int? width;
   final int? height;
+  final String sourceFolderName;
+  final String sourceFolderPath;
 
   WatchFace({
     required this.id,
@@ -39,6 +41,8 @@ class WatchFace {
     required this.xmlMetadata,
     this.width,
     this.height,
+    this.sourceFolderName = 'Huawei',
+    this.sourceFolderPath = '',
   });
 
   String get displayName => title.isNotEmpty

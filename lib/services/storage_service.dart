@@ -18,31 +18,55 @@ class StorageService {
   static const String androidDownloadHuaweiPath = '/storage/emulated/0/Download/Huawei';
 
   static const String _scanModeKey = 'hwt_scan_mode';
-  static const String _customPathKey = 'hwt_custom_scan_path';
+  static const String _legacyCustomPathKey = 'hwt_custom_scan_path';
+  static const String _customFoldersKey = 'hwt_custom_folders_list';
 
-  static Future<(ScanMode, String?)> loadScanPreferences() async {
+  static Future<(ScanMode, List<String>)> loadScanPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final modeStr = prefs.getString(_scanModeKey);
-      final customPath = prefs.getString(_customPathKey);
       final mode = ScanMode.values.firstWhere(
         (m) => m.name == modeStr,
         orElse: () => ScanMode.huaweiFolder,
       );
-      return (mode, customPath);
+
+      final folders = prefs.getStringList(_customFoldersKey) ?? <String>[];
+      final legacyPath = prefs.getString(_legacyCustomPathKey);
+      if (folders.isEmpty && legacyPath != null && legacyPath.isNotEmpty) {
+        folders.add(legacyPath);
+        await prefs.setStringList(_customFoldersKey, folders);
+      }
+
+      return (mode, List<String>.from(folders));
     } catch (_) {
-      return (ScanMode.huaweiFolder, null);
+      return (ScanMode.huaweiFolder, <String>[]);
     }
   }
 
-  static Future<void> saveScanPreferences(ScanMode mode, {String? customPath}) async {
+  static Future<void> saveScanPreferences(ScanMode mode, {List<String>? customFolders}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_scanModeKey, mode.name);
-      if (customPath != null && customPath.isNotEmpty) {
-        await prefs.setString(_customPathKey, customPath);
+      if (customFolders != null) {
+        await prefs.setStringList(_customFoldersKey, customFolders);
       }
     } catch (_) {}
+  }
+
+  static Future<List<String>> addCustomFolder(String path) async {
+    final (_, folders) = await loadScanPreferences();
+    if (!folders.contains(path)) {
+      folders.add(path);
+      await saveScanPreferences(ScanMode.customFolder, customFolders: folders);
+    }
+    return folders;
+  }
+
+  static Future<List<String>> removeCustomFolder(String path) async {
+    final (mode, folders) = await loadScanPreferences();
+    folders.remove(path);
+    await saveScanPreferences(mode, customFolders: folders);
+    return folders;
   }
 
   static Future<bool> requestPermissions() async {
@@ -150,7 +174,7 @@ class StorageService {
   /// Seçilen tarama moduna göre .hwt dosyalarını tarar
   static Future<List<File>> scanHwtFiles({
     ScanMode mode = ScanMode.huaweiFolder,
-    String? customDirectoryPath,
+    List<String> customFolders = const [],
   }) async {
     final hwtFiles = <String, File>{};
     final creatorDir = await getCreatorProjectsDirectory();
@@ -194,8 +218,10 @@ class StorageService {
       } catch (_) {}
     }
 
-    if (mode == ScanMode.customFolder && customDirectoryPath != null && customDirectoryPath.isNotEmpty) {
-      collectFromDirectorySafe(Directory(customDirectoryPath));
+    if (mode == ScanMode.customFolder && customFolders.isNotEmpty) {
+      for (final folderPath in customFolders) {
+        collectFromDirectorySafe(Directory(folderPath));
+      }
     } else if (mode == ScanMode.allDevice) {
       if (Platform.isAndroid) {
         collectFromDirectorySafe(Directory('/storage/emulated/0'));

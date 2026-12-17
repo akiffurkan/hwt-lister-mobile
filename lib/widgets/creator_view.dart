@@ -276,7 +276,7 @@ class _CreatorViewState extends State<CreatorView> {
                   const SizedBox(width: 8),
                   Text(
                     loc.t('creatorTitle'),
-                    style: GoogleFonts.cinzel(
+                    style: GoogleFonts.outfit(
                       color: p.isDark ? p.accentLight : p.accentDark,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -371,7 +371,7 @@ class _CreatorViewState extends State<CreatorView> {
           // 1. Saat Modeli Seçimi
           Text(
             loc.t('creatorSelectModel'),
-            style: GoogleFonts.cinzel(
+            style: GoogleFonts.outfit(
               color: p.isDark ? p.accentLight : p.accentDark,
               fontSize: 12.5,
               fontWeight: FontWeight.bold,
@@ -689,7 +689,7 @@ class _CreatorViewState extends State<CreatorView> {
               Text(
                 loc.t('creatorNoProjectsTitle'),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.cinzel(color: p.isDark ? p.accentLight : p.accentDark, fontSize: 17, fontWeight: FontWeight.bold),
+                style: GoogleFonts.outfit(color: p.isDark ? p.accentLight : p.accentDark, fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
@@ -870,7 +870,7 @@ class _WatchFacePainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: '10:10',
-          style: GoogleFonts.cinzel(
+          style: GoogleFonts.outfit(
             color: accentColor,
             fontSize: dialType == CreatorDialType.digital ? radius * 0.42 : radius * 0.24,
             fontWeight: FontWeight.bold,

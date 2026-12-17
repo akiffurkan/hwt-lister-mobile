@@ -325,6 +325,8 @@ class HwtService {
       }
 
       final fileName = file.uri.pathSegments.last;
+      final parentDir = file.parent;
+      final folderName = parentDir.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? 'Huawei';
       return WatchFace(
         id: file.path,
         filePath: file.path,
@@ -344,6 +346,8 @@ class HwtService {
         xmlMetadata: xmlMetadata,
         width: detectedWidth,
         height: detectedHeight,
+        sourceFolderName: folderName,
+        sourceFolderPath: parentDir.path,
       );
     } catch (e) {
       return null;
