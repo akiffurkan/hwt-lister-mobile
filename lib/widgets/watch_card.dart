@@ -52,16 +52,21 @@ class WatchCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Dairesel Saat Önizleme Alanı
+                // Saat Önizleme Alanı (Yuvarlak veya Watch Fit Dikdörtgen)
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 22, 12, 6),
                     child: Center(
                       child: AspectRatio(
-                        aspectRatio: 1,
+                        aspectRatio: watch.isRectangular
+                            ? ((watch.width != null && watch.height != null)
+                                ? (watch.width! / watch.height!).clamp(0.55, 1.15)
+                                : 0.72)
+                            : 1.0,
                         child: Container(
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            shape: watch.isRectangular ? BoxShape.rectangle : BoxShape.circle,
+                            borderRadius: watch.isRectangular ? BorderRadius.circular(18) : null,
                             border: Border.all(
                               color: palette.accent.withValues(alpha: 0.85),
                               width: 2.2,
@@ -74,15 +79,26 @@ class WatchCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: ClipOval(
-                            child: watch.coverBytes != null
-                                ? Image.memory(
-                                    watch.coverBytes!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => _buildPlaceholder(),
-                                  )
-                                : _buildPlaceholder(),
-                          ),
+                          child: watch.isRectangular
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(15.5),
+                                  child: watch.coverBytes != null
+                                      ? Image.memory(
+                                          watch.coverBytes!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => _buildPlaceholder(),
+                                        )
+                                      : _buildPlaceholder(),
+                                )
+                              : ClipOval(
+                                  child: watch.coverBytes != null
+                                      ? Image.memory(
+                                          watch.coverBytes!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => _buildPlaceholder(),
+                                        )
+                                      : _buildPlaceholder(),
+                                ),
                         ),
                       ),
                     ),

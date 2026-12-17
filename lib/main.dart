@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/home_screen.dart';
+import 'screens/quick_setup_screen.dart';
 import 'services/collection_service.dart';
 import 'services/localization_service.dart';
+import 'services/update_service.dart';
 import 'theme/luxury_theme.dart';
 
 void main() {
@@ -31,6 +33,25 @@ class _HwtListerAppState extends State<HwtListerApp> {
   final ThemeController _themeController = ThemeController();
   final CollectionService _collectionService = CollectionService();
 
+  bool _checkingSetup = true;
+  bool _quickSetupDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkQuickSetup();
+  }
+
+  Future<void> _checkQuickSetup() async {
+    final done = await UpdateService.isQuickSetupCompleted();
+    if (mounted) {
+      setState(() {
+        _quickSetupDone = done;
+        _checkingSetup = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -52,11 +73,28 @@ class _HwtListerAppState extends State<HwtListerApp> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: HomeScreen(
-            appLocale: _appLocale,
-            themeController: _themeController,
-            collectionService: _collectionService,
-          ),
+          home: _checkingSetup
+              ? Scaffold(
+                  backgroundColor: palette.bg,
+                  body: Center(
+                    child: CircularProgressIndicator(color: palette.accent),
+                  ),
+                )
+              : (_quickSetupDone
+                  ? HomeScreen(
+                      appLocale: _appLocale,
+                      themeController: _themeController,
+                      collectionService: _collectionService,
+                    )
+                  : QuickSetupScreen(
+                      appLocale: _appLocale,
+                      themeController: _themeController,
+                      onFinished: () {
+                        setState(() {
+                          _quickSetupDone = true;
+                        });
+                      },
+                    )),
         );
       },
     );

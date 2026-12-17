@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/watch_face.dart';
 import '../services/collection_service.dart';
 import '../services/hwt_service.dart';
 import '../services/localization_service.dart';
 import '../services/storage_service.dart';
+import '../services/update_service.dart';
 import '../theme/luxury_theme.dart';
+import '../widgets/creator_view.dart';
 import '../widgets/language_sheet.dart';
 import '../widgets/search_filter_bar.dart';
 import '../widgets/settings_view.dart';
@@ -35,17 +38,19 @@ class _HomeScreenState extends State<HomeScreen> {
   List<WatchFace> _filteredWatches = [];
   bool _isLoading = true;
   String _statusMessage = '';
+  ScanMode _scanMode = ScanMode.huaweiFolder;
   String _currentPath = StorageService.androidPrimaryHuaweiPath;
   SortOption _currentSort = SortOption.nameAsc;
   int _totalBytes = 0;
 
-  int _currentTabIndex = 0; // 0: Kadranlar, 1: Favoriler, 2: Gruplar, 3: Ayarlar
-  String? _selectedGroupId; // Gruplar sekmesinde bir grup seçiliyse
+  int _currentTabIndex = 0; // 0: Kadranlar, 1: Favoriler, 2: Oluştur, 3: Gruplar, 4: Ayarlar
+  String? _selectedGroupId;
 
   @override
   void initState() {
     super.initState();
     _initAndLoad();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _runStartupDialogs());
   }
 
   @override
@@ -54,7 +59,217 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _initAndLoad({String? customPath}) async {
+  Future<void> _runStartupDialogs() async {
+    // 1. Tek seferlik sürüm güncelleme changelog penceresi
+    final showChangelog = await UpdateService.shouldShowChangelog();
+    if (showChangelog && mounted) {
+      await _showChangelogDialog();
+      await UpdateService.markChangelogSeen();
+    }
+
+    // 2. GitHub Releases üzerinden yeni sürüm kontrolü
+    final release = await UpdateService.checkForUpdate();
+    if (release != null && mounted) {
+      final dismissed = await UpdateService.isUpdateDismissed(release.version);
+      if (!dismissed && mounted) {
+        _showUpdateAvailableDialog(release, fromManualCheck: false);
+      }
+    }
+  }
+
+  Future<void> _showChangelogDialog() async {
+    final p = widget.themeController.palette;
+    final loc = widget.appLocale;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.accent, width: 1.4),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.new_releases_outlined, color: p.accent, size: 26),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                loc.t('changelogTitle', {'version': UpdateService.currentVersion}),
+                style: GoogleFonts.cinzel(
+                  color: p.isDark ? p.accentLight : p.accentDark,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            loc.t('changelogBody'),
+            style: GoogleFonts.montserrat(
+              color: p.textSecondary,
+              fontSize: 12.5,
+              height: 1.55,
+            ),
+          ),
+        ),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: p.accent,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(
+                loc.t('okBtn'),
+                style: GoogleFonts.montserrat(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showUpdateAvailableDialog(ReleaseInfo release, {required bool fromManualCheck}) async {
+    final p = widget.themeController.palette;
+    final loc = widget.appLocale;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.accent, width: 1.4),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.system_update_outlined, color: p.accent, size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                loc.t('updateAvailableTitle', {'version': release.version}),
+                style: GoogleFonts.cinzel(
+                  color: p.isDark ? p.accentLight : p.accentDark,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                release.title,
+                style: GoogleFonts.montserrat(
+                  color: p.textPrimary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (release.body.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  release.body,
+                  maxLines: 8,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.montserrat(
+                    color: p.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          if (!fromManualCheck)
+            TextButton(
+              onPressed: () async {
+                await UpdateService.dismissUpdateVersion(release.version);
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: Text(
+                loc.t('dontShowAgain'),
+                style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 11.5),
+              ),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              loc.t('laterBtn'),
+              style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 12),
+            ),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: p.accent,
+              foregroundColor: Colors.black,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              final target = Uri.parse(release.apkDownloadUrl ?? release.releaseUrl);
+              await launchUrl(target, mode: LaunchMode.externalApplication);
+              if (ctx.mounted) Navigator.of(ctx).pop();
+            },
+            icon: const Icon(Icons.download_rounded, size: 16),
+            label: Text(
+              loc.t('downloadUpdate'),
+              style: GoogleFonts.montserrat(fontWeight: FontWeight.bold, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleManualUpdateCheck() async {
+    final p = widget.themeController.palette;
+    final loc = widget.appLocale;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: p.card,
+        duration: const Duration(seconds: 2),
+        content: Text(
+          loc.t('checkingUpdates'),
+          style: GoogleFonts.montserrat(color: p.textPrimary, fontSize: 12.5),
+        ),
+      ),
+    );
+
+    final release = await UpdateService.checkForUpdate();
+    if (!mounted) return;
+
+    if (release != null) {
+      _showUpdateAvailableDialog(release, fromManualCheck: true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: p.card,
+          content: Text(
+            loc.t('upToDateMsg', {'version': UpdateService.currentVersion}),
+            style: GoogleFonts.montserrat(color: p.accentLight, fontSize: 12.5),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _initAndLoad({ScanMode? overrideMode, String? customPath}) async {
     setState(() {
       _isLoading = true;
       _statusMessage = widget.appLocale.t('scanPermissions');
@@ -62,15 +277,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await StorageService.requestPermissions();
 
-    setState(() {
-      _statusMessage = widget.appLocale.t('scanSearching');
-    });
+    final (savedMode, savedCustomPath) = await StorageService.loadScanPreferences();
+    final activeMode = overrideMode ?? savedMode;
+    final activeCustomPath = customPath ?? savedCustomPath;
 
-    final files = await StorageService.scanHwtFiles(customDirectoryPath: customPath);
-
-    if (customPath != null) {
-      _currentPath = customPath;
+    if (mounted) {
+      setState(() {
+        _scanMode = activeMode;
+        if (activeMode == ScanMode.allDevice) {
+          _currentPath = widget.appLocale.t('scanModeAllDevice');
+        } else if (activeMode == ScanMode.customFolder && activeCustomPath != null) {
+          _currentPath = activeCustomPath;
+        } else {
+          _currentPath = StorageService.androidPrimaryHuaweiPath;
+        }
+        _statusMessage = widget.appLocale.t('scanSearching');
+      });
     }
+
+    final files = await StorageService.scanHwtFiles(
+      mode: activeMode,
+      customDirectoryPath: activeCustomPath,
+    );
 
     final loadedWatches = <WatchFace>[];
     int totalBytes = 0;
@@ -159,8 +387,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _handlePickFolder() async {
     final pickedPath = await StorageService.pickCustomDirectory();
     if (pickedPath != null && mounted) {
-      _initAndLoad(customPath: pickedPath);
+      await StorageService.saveScanPreferences(ScanMode.customFolder, customPath: pickedPath);
+      _initAndLoad(overrideMode: ScanMode.customFolder, customPath: pickedPath);
     }
+  }
+
+  Future<void> _handleScanModeChanged(ScanMode mode) async {
+    await StorageService.saveScanPreferences(mode);
+    _initAndLoad(overrideMode: mode);
   }
 
   void _openDetails(WatchFace watch) {
@@ -422,7 +656,7 @@ class _HomeScreenState extends State<HomeScreen> {
             body: SafeArea(
               child: Column(
                 children: [
-                  if (_currentTabIndex != 3)
+                  if (_currentTabIndex == 0 || _currentTabIndex == 1 || _currentTabIndex == 3)
                     StatsHeader(
                       totalCount: _allWatches.length,
                       totalSize: HwtService.formatBytes(_totalBytes),
@@ -455,14 +689,23 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         return _buildFavoritesTab(p, appLocale);
       case 2:
-        return _buildGroupsTab(p, appLocale);
+        return CreatorView(
+          appLocale: appLocale,
+          palette: p,
+          onProjectPublished: () => _initAndLoad(),
+        );
       case 3:
+        return _buildGroupsTab(p, appLocale);
+      case 4:
       default:
         return SettingsView(
           appLocale: appLocale,
           themeController: widget.themeController,
           currentPath: _currentPath,
+          scanMode: _scanMode,
+          onScanModeChanged: _handleScanModeChanged,
           onPickFolder: _handlePickFolder,
+          onCheckUpdates: _handleManualUpdateCheck,
         );
     }
   }
@@ -789,7 +1032,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    if (_currentTabIndex == 2 && _selectedGroupId == null) {
+    if (_currentTabIndex == 3 && _selectedGroupId == null) {
       return FloatingActionButton.extended(
         backgroundColor: p.accent,
         foregroundColor: Colors.black,
@@ -827,7 +1070,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -847,13 +1090,20 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               _buildDockItem(
                 index: 2,
+                icon: Icons.auto_fix_high_outlined,
+                activeIcon: Icons.auto_fix_high,
+                label: appLocale.t('navCreator'),
+                p: p,
+              ),
+              _buildDockItem(
+                index: 3,
                 icon: Icons.workspaces_outline,
                 activeIcon: Icons.workspaces,
                 label: appLocale.t('navGroups'),
                 p: p,
               ),
               _buildDockItem(
-                index: 3,
+                index: 4,
                 icon: Icons.settings_outlined,
                 activeIcon: Icons.settings,
                 label: appLocale.t('navSettings'),
@@ -880,12 +1130,12 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () {
           setState(() {
             _currentTabIndex = index;
-            if (index != 2) _selectedGroupId = null;
+            if (index != 3) _selectedGroupId = null;
           });
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
           decoration: BoxDecoration(
             color: isSelected ? p.accent.withValues(alpha: 0.14) : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
@@ -896,7 +1146,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(
                 isSelected ? activeIcon : icon,
                 color: isSelected ? p.accent : p.textSecondary.withValues(alpha: 0.6),
-                size: 22,
+                size: 21,
               ),
               const SizedBox(height: 3),
               Text(
@@ -905,7 +1155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.montserrat(
                   color: isSelected ? p.accent : p.textSecondary.withValues(alpha: 0.7),
-                  fontSize: 10,
+                  fontSize: 9.5,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 ),
               ),

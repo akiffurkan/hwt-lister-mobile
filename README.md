@@ -1,115 +1,43 @@
-<div align="center">
+# HWT Lister Mobile — Haute Horlogerie Edition
 
-# ⌚ HWT Lister Mobile
-### Haute Horlogerie Huawei Watch Face Gallery for Android
-
-[![Flutter](https://img.shields.io/badge/Flutter-3.47+-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
-[![Dart](https://img.shields.io/badge/Dart-3.13+-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20Cross--Platform-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://android.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-D4AF37?style=for-the-badge)](LICENSE)
-
-<p align="center">
-  A luxury, native Flutter mobile client for browsing, inspecting, and managing <b>Huawei Watch Face (<code>.hwt</code>)</b> archives on Android devices.
-</p>
-
-</div>
+[🇹🇷 Türkçe](#-türkçe) | [🇬🇧 English](#-english)
 
 ---
 
-## ✨ Features
+## 🇬🇧 English
 
-- 🌍 **Full Multilingual & RTL Support (7 Languages):**
-  - Native localized experience for **Türkçe (🇹🇷)**, **English (🇬🇧)**, **Français (🇫🇷)**, **Deutsch (🇩🇪)**, **Italiano (🇮🇹)**, **العربية (🇸🇦 - RTL)**, and **Dansk (🇩🇰)**.
-  - Interactive **Settings & Preferences** sheet to switch languages and theme on the fly with persistent storage.
-- 📁 **Instant `/Huawei` Storage Integration:**
-  - Automatically provisions and monitors the root storage directory (`/storage/emulated/0/Huawei`) on your device.
-  - Drop your `.hwt` watch face files straight into the `Huawei` folder in your file manager; the app scans and presents them immediately.
-- 👑 **Haute Horlogerie Luxury Design:**
-  - Bespoke Dark Obsidian (`#090B10`) & Cream Ivory Gold luxury themes.
-  - Golden circular watch bezels, soft ambient glows, and tracked typography powered by Google Fonts (Cinzel & Montserrat).
-- 🛡️ **Smart Cover Extraction & AOD Protection:**
-  - Extracts high-resolution covers (`preview/cover.jpg`, `cover.png`, `icon_small.png`).
-  - Distinguishes AMOLED standby (`aod.jpg`) images from primary face previews, providing an interactive AOD comparison toggle in the details modal.
-- 📜 **Full XML Metadata & Archive Inspector:**
-  - Parses `watch_face_config.xml` and `description.xml` inside archives.
-  - Inspect title, designer, version, target hardware, file size, image asset counts, and raw archive tree.
-- 🔄 **In-App File Import & Native Sharing:**
-  - Tap **HWT Ekle** to pick watch faces from Downloads, Telegram, WhatsApp, or Google Drive and copy them straight to `/storage/emulated/0/Huawei`.
-  - Share `.hwt` packages directly with other apps or devices using native Android share sheets.
-- 🔍 **Real-Time Filtering & Multi-Criteria Sorting:**
-  - Fast search by title, designer, model, or filename.
-  - Sort by Name (A-Z / Z-A), File Size (Largest / Smallest), or Modification Date.
+**HWT Lister Mobile** is a luxury Flutter application for browsing, organizing, inspecting, creating, and managing Huawei Watch `.hwt` watch face packages directly on Android devices.
+
+### ✨ Key Features (v1.4.0)
+- **Flexible HWT Scan Sources:** Choose between scanning the default `/storage/emulated/0/Huawei` folder, scanning your **entire device** for `.hwt` files, or picking any **custom folder** (configurable during Quick Setup or anytime in Settings).
+- **Quick Setup Wizard:** First-launch onboarding to pick your preferred language, theme, and `.hwt` scan directory.
+- **Huawei Watch Face Creator:** Design custom watch faces for specific Huawei Watch models (GT 3/4/5, GT 2 46mm/42mm, Watch 4/Ultimate, Watch Fit 1/2/3, Band 7/8/9) at their native resolution. Export directly to `.hwt` into your private **Projects** tab, test/share, and approve to display on the main screen.
+- **Smart Resolution & Shape Detection:** Automatically detects resolution (`466×466`, `454×454`, `390×390`, `408×480`, `336×480`, `280×456`, etc.) and renders Watch Fit/Band models in their true rectangular frames while displaying the compatible watch badge on every card.
+- **Favorites & Color-Coded Groups:** Star favorite watch faces or organize them into custom color-coded groups right from the detail sheet.
+- **Fullscreen Zoomable Previews:** Tap any watch face cover or AOD preview to inspect details with pinch-to-zoom.
+- **Multi-Theme & Custom Color Studio:** Includes Luxury Dark, Luxury Light, Galaxy, Midnight Ocean, Emerald, Ruby, Cyber Neon, plus a Custom Theme Studio.
+- **10 Languages:** Turkish, English, French, German, Italian, Arabic (RTL), Danish, Azerbaijani, Cypriot Turkish, and Spanish.
+- **Built-in GitHub Updater & What's New:** Checks GitHub Releases for updates (with a "Don't show again" option) and displays a one-time changelog after updating.
+
+### 📥 Installation
+Download the latest APK from the [Releases](https://github.com/akiffurkan/hwt-lister-mobile/releases) page and install it on your Android device.
 
 ---
 
-## 🏗️ Architecture & Technology Stack
+## 🇹🇷 Türkçe
 
-```
-lib/
-├── main.dart                      # Application root & System UI overlays
-├── models/
-│   └── watch_face.dart            # WatchFace immutable data model
-├── services/
-│   ├── hwt_service.dart           # Pure Dart ZIP extraction, AOD protection & XML parser
-│   └── storage_service.dart       # /storage/emulated/0/Huawei folder manager & file picker
-├── theme/
-│   └── luxury_theme.dart          # Haute Horlogerie gold gradients & dark/light palettes
-├── widgets/
-│   ├── stats_header.dart          # Crown header, directory selector & metrics pills
-│   ├── search_filter_bar.dart     # Search input & multi-criteria sorting menu
-│   ├── watch_card.dart            # Luxury circular watch face grid card
-│   └── watch_detail_sheet.dart    # Full preview, AOD toggle, XML inspector & file share
-└── screens/
-    └── home_screen.dart           # Main gallery screen with pull-to-refresh & empty states
-```
+**HWT Lister Mobile**, Huawei akıllı saatler için `.hwt` kadran paketlerini Android cihazınızda doğrudan taramanızı, incelemenizi, gruplamanızı, kendi kadranınızı tasarlamanızı ve yönetmenizi sağlayan lüks bir Flutter uygulamasıdır.
 
----
+### ✨ Öne Çıkan Özellikler (v1.4.0)
+- **Esnek HWT Tarama Kaynağı:** Varsayılan `/storage/emulated/0/Huawei` klasörünü, **cihazdaki tüm `.hwt` dosyalarını** veya seçtiğiniz **özel bir klasörü** tarayabilirsiniz (Hızlı Kurulumda veya Ayarlar'dan değiştirilebilir).
+- **Hızlı Kurulum (Quick Setup):** İlk açılışta dilinizi, temanızı ve HWT okuma dizininizi kolayca belirleyebileceğiniz kurulum ekranı.
+- **Huawei Kadran Oluşturucu (Watch Face Creator):** Hedef saat modelini seçerek (GT 3/4/5, GT 2 46mm/42mm, Watch 4/Ultimate, Watch Fit 1/2/3, Band 7/8/9) saatin gerçek çözünürlüğünde kendi `.hwt` kadranınızı tasarlayın. Tasarımlarınız **Projelerim** bölümünde saklanır; test edip onayladığınızda ana ekranda yayınlanır.
+- **Akıllı Çözünürlük ve Şekil Algılama:** GT 2 46mm (`454×454`), GT 2 42mm (`390×390`), Watch Fit dikdörtgen ekranlar (`408×480`, `336×480`, `280×456`) ve diğer modelleri doğru çözünürlük & çerçeve şekliyle otomatik tanır.
+- **Favoriler ve Özel Renkli Gruplar:** Kadran detay penceresinden tek dokunuşla favorilere ekleyin veya özel renkli gruplar oluşturup kategorize edin.
+- **Yakınlaştırılabilir Kadran Önizlemesi:** Kadran ve AOD görsellerine dokunarak tam ekranda parmakla yakınlaştırma (pinch-to-zoom) yapın.
+- **Çoklu Tema & Özel Renk Stüdyosu:** Lüks Koyu, Lüks Açık, Galaksi, Gece Okyanusu, Zümrüt, Yakut, Siber Neon temaları ve kendi renklerinizi seçebileceğiniz Özel Tema Stüdyosu.
+- **10 Dil Desteği:** Türkçe, İngilizce, Fransızca, Almanca, İtalyanca, Arapça (RTL), Danca, Azerbaycanca, Kıbrıs Türkçesi ve İspanyolca.
+- **Otomatik Güncelleme Denetleyicisi & Sürüm Notları:** GitHub Releases üzerinden güncellemeleri kontrol eder ("Bir daha gösterme" seçeneği ile) ve güncelleme sonrası tek seferlik yenilikler penceresi gösterir.
 
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) (`>= 3.47.0`)
-- [Dart SDK](https://dart.dev/get-dart) (`>= 3.13.0`)
-- Android SDK (API 21+ supported, Android 11+ with Scoped Storage permission handling)
-
-### Installation
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/akiffurkan/hwt-lister-mobile.git
-cd hwt-lister-mobile
-
-# 2. Install dependencies
-flutter pub get
-
-# 3. Run on connected Android device or emulator
-flutter run
-```
-
-### Building Release APK
-
-```bash
-flutter build apk --release
-```
-The optimized APK will be generated at `build/app/outputs/flutter-apk/app-release.apk`.
-
----
-
-## 📱 How to Use on Your Phone
-
-1. Install the app on your Android phone.
-2. Open your favorite File Manager app (e.g. Samsung My Files, Files by Google, Solid Explorer).
-3. Open **Internal Storage (Dahili Depolama)** and locate the **`Huawei`** folder automatically created by the app (`/storage/emulated/0/Huawei`).
-4. Copy your `.hwt` watch face files into this folder.
-5. Open **HWT Lister Mobile** and pull down to refresh — all watch faces will be displayed with high-resolution previews and metadata!
-
----
-
-## 📄 License
-
-This project is open-source and released under the [MIT License](LICENSE).
-
-<div align="center">
-  <sub>Crafted with passion & precision by <b><a href="https://github.com/akiffurkan">Akif Furkan EMİR</a></b></sub>
-</div>
+### 📥 Kurulum
+En güncel APK dosyasını [Releases](https://github.com/akiffurkan/hwt-lister-mobile/releases) sayfasından indirip Android cihazınıza kurabilirsiniz.

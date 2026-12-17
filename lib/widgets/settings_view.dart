@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/localization_service.dart';
+import '../services/storage_service.dart';
+import '../services/update_service.dart';
 import '../theme/luxury_theme.dart';
 
 class SettingsView extends StatelessWidget {
   final AppLocale appLocale;
   final ThemeController themeController;
   final String currentPath;
+  final ScanMode scanMode;
+  final ValueChanged<ScanMode> onScanModeChanged;
   final VoidCallback onPickFolder;
+  final VoidCallback onCheckUpdates;
 
   const SettingsView({
     super.key,
     required this.appLocale,
     required this.themeController,
     required this.currentPath,
+    required this.scanMode,
+    required this.onScanModeChanged,
     required this.onPickFolder,
+    required this.onCheckUpdates,
   });
 
   static const List<Color> _bgSwatches = [
@@ -289,8 +297,8 @@ class SettingsView extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          // 3. KLASÖR YOLU
-          _buildSectionHeader(appLocale.t('folderPathTitle'), p),
+          // 3. HWT TARAMA KAYNAĞI & KLASÖR YOLU
+          _buildSectionHeader(appLocale.t('scanSourceTitle'), p),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
@@ -302,64 +310,76 @@ class SettingsView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  appLocale.t('huaweiFolderHelpText'),
-                  style: GoogleFonts.montserrat(
-                    color: p.textSecondary,
-                    fontSize: 11.5,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
+                ...ScanMode.values.map((mode) {
+                  final isSel = scanMode == mode;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: mode == ScanMode.customFolder
+                          ? onPickFolder
+                          : () => onScanModeChanged(mode),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: p.surface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: p.border),
+                          color: isSel ? p.accent.withValues(alpha: 0.14) : p.surface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSel ? p.accent : p.border,
+                            width: isSel ? 1.4 : 0.8,
+                          ),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.folder_special_outlined, color: p.accent, size: 16),
-                            const SizedBox(width: 8),
+                            Icon(
+                              mode == ScanMode.huaweiFolder
+                                  ? Icons.folder_special_outlined
+                                  : (mode == ScanMode.allDevice
+                                      ? Icons.phone_android_outlined
+                                      : Icons.drive_folder_upload_outlined),
+                              color: isSel ? p.accent : p.textSecondary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
-                                currentPath,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.montserrat(
-                                  color: p.textPrimary,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    appLocale.t(mode.localeKey),
+                                    style: GoogleFonts.montserrat(
+                                      color: isSel ? p.accent : p.textPrimary,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  if (mode == ScanMode.customFolder && scanMode == ScanMode.customFolder)
+                                    Text(
+                                      currentPath,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 10.5),
+                                    ),
+                                ],
                               ),
+                            ),
+                            Icon(
+                              isSel ? Icons.radio_button_checked : Icons.radio_button_off,
+                              color: isSel ? p.accent : p.textSecondary.withValues(alpha: 0.4),
+                              size: 18,
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: p.accent),
-                        foregroundColor: p.accent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      onPressed: onPickFolder,
-                      child: const Icon(Icons.folder_open, size: 18),
-                    ),
-                  ],
-                ),
+                  );
+                }),
               ],
             ),
           ),
           const SizedBox(height: 24),
 
-          // 4. UYGULAMA BİLGİSİ
+          // 4. UYGULAMA BİLGİSİ & GÜNCELLEME
           _buildSectionHeader(appLocale.t('appInfo'), p),
           const SizedBox(height: 10),
           Container(
@@ -379,7 +399,7 @@ class SettingsView extends StatelessWidget {
                       style: GoogleFonts.montserrat(color: p.textSecondary, fontSize: 12),
                     ),
                     Text(
-                      'v1.3.0 (Haute Horlogerie)',
+                      'v${UpdateService.currentVersion} (Haute Horlogerie)',
                       style: GoogleFonts.montserrat(
                         color: p.accent,
                         fontSize: 12,
@@ -405,6 +425,23 @@ class SettingsView extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const Divider(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: p.accent),
+                      foregroundColor: p.accent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: onCheckUpdates,
+                    icon: const Icon(Icons.system_update_outlined, size: 18),
+                    label: Text(
+                      appLocale.t('checkUpdates'),
+                      style: GoogleFonts.montserrat(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
               ],
             ),

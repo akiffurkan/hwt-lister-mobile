@@ -59,7 +59,8 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                   child: Container(
                     margin: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                      shape: widget.watch.isRectangular ? BoxShape.rectangle : BoxShape.circle,
+                      borderRadius: widget.watch.isRectangular ? BorderRadius.circular(32) : null,
                       border: Border.all(color: p.accent, width: 3),
                       boxShadow: [
                         BoxShadow(
@@ -69,12 +70,20 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                         ),
                       ],
                     ),
-                    child: ClipOval(
-                      child: Image.memory(
-                        imageBytes,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                    child: widget.watch.isRectangular
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(29),
+                            child: Image.memory(
+                              imageBytes,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : ClipOval(
+                            child: Image.memory(
+                              imageBytes,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -346,17 +355,20 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Büyük Dairesel Saat Önizlemesi (Dokununca Yakınlaştır)
+                  // Büyük Saat Önizlemesi (Dokununca Yakınlaştır - Yuvarlak veya Watch Fit Dikdörtgen)
                   Stack(
                     alignment: Alignment.center,
                     children: [
                       GestureDetector(
                         onTap: activeBytes != null ? () => _openZoomPreview(activeBytes) : null,
                         child: Container(
-                          width: 210,
+                          width: watch.isRectangular
+                              ? (210 * ((watch.width != null && watch.height != null) ? (watch.width! / watch.height!).clamp(0.55, 1.0) : 0.72))
+                              : 210,
                           height: 210,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                            shape: watch.isRectangular ? BoxShape.rectangle : BoxShape.circle,
+                            borderRadius: watch.isRectangular ? BorderRadius.circular(28) : null,
                             border: Border.all(
                               color: p.accent,
                               width: 3.5,
@@ -369,14 +381,24 @@ class _WatchDetailSheetState extends State<WatchDetailSheet> {
                               ),
                             ],
                           ),
-                          child: ClipOval(
-                            child: activeBytes != null
-                                ? Image.memory(activeBytes, fit: BoxFit.cover)
-                                : Container(
-                                    color: p.card,
-                                    child: Icon(Icons.watch_outlined, size: 70, color: p.accent),
-                                  ),
-                          ),
+                          child: watch.isRectangular
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(24.5),
+                                  child: activeBytes != null
+                                      ? Image.memory(activeBytes, fit: BoxFit.cover)
+                                      : Container(
+                                          color: p.card,
+                                          child: Icon(Icons.watch_outlined, size: 70, color: p.accent),
+                                        ),
+                                )
+                              : ClipOval(
+                                  child: activeBytes != null
+                                      ? Image.memory(activeBytes, fit: BoxFit.cover)
+                                      : Container(
+                                          color: p.card,
+                                          child: Icon(Icons.watch_outlined, size: 70, color: p.accent),
+                                        ),
+                                ),
                         ),
                       ),
                       if (activeBytes != null)
